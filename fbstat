@@ -1,0 +1,45 @@
+#!/bin/sh
+
+restore() {
+    stty echoctl
+    printf "\033[?25h"
+}
+
+printf "\033[?25l"
+trap 'restore; exit' INT TERM
+trap 'restore' EXIT
+stty -echoctl
+
+clear
+echo -e "\033[7mLive framebuffer status\033[0m"
+echo ""
+
+while true; do
+    printf "\033[3;1H\033[J%s" "$(
+        tr -d '\n' < /sys/module/fb_st7796s/parameters/debug_status |
+        tr ' ' '\n' |
+        awk -F= '
+            BEGIN {
+                h  = sprintf("%c%c%c", 0xE2,0x94,0x80)
+                v  = sprintf("%c%c%c", 0xE2,0x94,0x82)
+                tl = sprintf("%c%c%c", 0xE2,0x94,0x8C)
+                tm = sprintf("%c%c%c", 0xE2,0x94,0xAC)
+                tr = sprintf("%c%c%c", 0xE2,0x94,0x90)
+                bl = sprintf("%c%c%c", 0xE2,0x94,0x94)
+                bm = sprintf("%c%c%c", 0xE2,0x94,0xB4)
+                br = sprintf("%c%c%c", 0xE2,0x94,0x98)
+
+                print tl h h h h h h h h h h h h h h h h h h h h h tr
+            }
+            NF >= 2 {
+                key = $1
+                val = substr($0, length($1) + 2)
+                printf "%s %-8s: %-9s %s\n", v, key, val, v
+            }
+            END {
+                print bl h h h h h h h h h h h h h h h h h h h h h br
+            }
+        '
+    )"
+    sleep 0.2
+done
