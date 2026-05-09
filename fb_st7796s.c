@@ -1958,6 +1958,11 @@ static int init_display(struct fbtft_par *par)
  */
 static int blank(struct fbtft_par *par, bool on)
 {
+	struct st7796s_optim_state *state = st7796s_get_state(par);
+
+	if (state)
+		mutex_lock(&state->flush_lock);
+
 	if (on) {
 		st7796s_set_bl(0);
 		write_reg(par, ST7796S_DISPOFF);
@@ -1965,6 +1970,10 @@ static int blank(struct fbtft_par *par, bool on)
 		write_reg(par, ST7796S_DISPON);
 		st7796s_set_bl(1);
 	}
+
+	if (state)
+		mutex_unlock(&state->flush_lock);
+
 	return 0;
 }
 
